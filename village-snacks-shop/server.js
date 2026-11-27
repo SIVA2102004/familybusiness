@@ -162,6 +162,95 @@ app.post('/api/auth/login', (req, res) => {
   });
 });
 
+// --- PARTNER REGISTRATION WITH LIMITED INVITATION CODE ---
+app.post('/api/auth/register-partner', (req, res) => {
+  const { invite_code, name, username, email, password, phone } = req.body;
+  if (!invite_code || !name || !username || !password) {
+    return res.status(400).json({ error: 'Invite code, name, username, and password are required' });
+  }
+
+  // Validate Invitation Code
+  const invite = db.prepare(`
+    SELECT * FROM partner_invites 
+    WHERE code = ? AND status = 'active'
+  `).get(invite_code.trim().toUpperCase());
+
+  if (!invite) {
+    return res.status(400).json({ error: 'Invalid or inactive Partner Invitation Code' });
+  }
+
+  if (invite.max_uses > 0 && invite.used_count >= invite.max_uses) {
+    return res.status(400).json({ error: 'This Partner Invitation Code has reached its maximum usage limit.' });
+  }
+
+  // Check if username or email already exists
+  const existingUser = db.prepare('SELECT id FROM users WHERE username = ? OR email = ?').get(username, email || `${username}@villagesnacks.com`);
+  if (existingUser) {
+    return res.status(400).json({ error: 'Username or email is already registered' });
+  }
+
+  const userId = 'user_partner_' + uuidv4().slice(0, 8);
+  const passwordHash = bcrypt.hashSync(password, 10);
+  const emailVal = email || `${username}@villagesnacks.com`;
+  const profitShare = invite.default_profit_share || 0.0;
+
+  const tx = db.transaction(() => {
+    db.prepare(`
+      INSERT INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
+      VALUES (?, ?, ?, ?, ?, ?, 'owner', ?, ?, 'active')
+    `).run(userId, invite.business_id, name, emailVal, username, passwordHash, phone || '', profitShare);
+
+    const newUsedCount = invite.used_count + 1;
+    const isExhausted = invite.max_uses > 0 && newUsedCount >= invite.max_uses;
+
+    db.prepare(`
+      UPDATE partner_invites 
+      SET used_count = ?, status = ?
+      WHERE id = ?
+    `).run(newUsedCount, isExhausted ? 'exhausted' : 'active', invite.id);
+  });
+
+  try {
+    tx();
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to create partner account' });
+  }
+
+  const business = db.prepare('SELECT * FROM businesses WHERE id = ?').get(invite.business_id);
+
+  logAudit(invite.business_id, userId, name, 'PARTNER_SELF_REGISTER', `Partner registered using invite code ${invite_code}. Profit share: ${profitShare}%`, req.ip);
+  pushNotification(invite.business_id, 'owner', 'New Partner Registered', `${name} joined the partnership using invite code ${invite_code}.`);
+
+  const tokenPayload = {
+    id: userId,
+    businessId: invite.business_id,
+    name,
+    email: emailVal,
+    username,
+    role: 'owner',
+    profitShare
+  };
+
+  const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: '7d' });
+
+  res.status(201).json({
+    token,
+    user: {
+      id: userId,
+      name,
+      email: emailVal,
+      username,
+      role: 'owner',
+      businessId: invite.business_id,
+      businessName: business?.name || 'Village Snacks & Sweets',
+      profitShare,
+      reconciliationMode: business?.reconciliation_mode || 'sold_quantity',
+      currency: business?.currency || 'INR',
+      weeklyClosingDay: business?.weekly_closing_day || 'Sunday'
+    }
+  });
+});
+
 app.get('/api/auth/me', authenticateToken, (req, res) => {
   const user = db.prepare(`
     SELECT u.id, u.business_id, u.name, u.email, u.username, u.role, u.profit_share,
@@ -1320,6 +1409,48 @@ app.post('/api/users/partners', authenticateToken, requireOwner, (req, res) => {
 
   logAudit(req.user.businessId, req.user.id, req.user.name, 'ADD_PARTNER', `Added partner ${name} with ${share}% profit share.`);
   res.status(201).json({ id, name, username, profit_share: share });
+});
+
+// --- PARTNER INVITATION CODE GENERATION (WITH LIMITS) ---
+app.get('/api/partners/invites', authenticateToken, requireOwner, (req, res) => {
+  const invites = db.prepare(`
+    SELECT pi.*, u.name as created_by_name
+    FROM partner_invites pi
+    JOIN users u ON pi.created_by_id = u.id
+    WHERE pi.business_id = ?
+    ORDER BY pi.created_at DESC
+  `).all(req.user.businessId);
+
+  res.json(invites);
+});
+
+app.post('/api/partners/invites', authenticateToken, requireOwner, (req, res) => {
+  const { custom_code, default_profit_share, max_uses } = req.body;
+  const rawCode = custom_code ? custom_code.trim().toUpperCase() : ('PARTNER-' + Math.random().toString(36).substring(2, 7).toUpperCase());
+  const maxLimit = parseInt(max_uses) > 0 ? parseInt(max_uses) : 1; // default 1 use limit
+  const share = parseFloat(default_profit_share) || 0.0;
+  const id = 'pi_' + uuidv4();
+
+  try {
+    db.prepare(`
+      INSERT INTO partner_invites (id, business_id, code, default_profit_share, max_uses, used_count, created_by_id, status)
+      VALUES (?, ?, ?, ?, ?, 0, ?, 'active')
+    `).run(id, req.user.businessId, rawCode, share, maxLimit, req.user.id);
+  } catch (err) {
+    return res.status(400).json({ error: 'This invitation code is already taken. Please pick another code.' });
+  }
+
+  logAudit(req.user.businessId, req.user.id, req.user.name, 'GENERATE_PARTNER_CODE', `Generated partner invite code ${rawCode} with limit of ${maxLimit} uses.`);
+  res.status(201).json({ id, code: rawCode, max_uses: maxLimit, default_profit_share: share });
+});
+
+app.put('/api/partners/invites/:id/revoke', authenticateToken, requireOwner, (req, res) => {
+  db.prepare(`
+    UPDATE partner_invites SET status = 'revoked' WHERE id = ? AND business_id = ?
+  `).run(req.params.id, req.user.businessId);
+
+  logAudit(req.user.businessId, req.user.id, req.user.name, 'REVOKE_PARTNER_CODE', `Revoked partner invite code ${req.params.id}`);
+  res.json({ success: true, message: 'Invite code revoked' });
 });
 
 app.get('/api/users/employees', authenticateToken, requireOwner, (req, res) => {

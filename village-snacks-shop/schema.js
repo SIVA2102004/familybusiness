@@ -339,6 +339,22 @@ export function initDatabase() {
     setting_value TEXT,
     PRIMARY KEY(business_id, setting_key)
   );
+
+  -- 21. Partner Invitation Codes (Generated with usage limits)
+  CREATE TABLE IF NOT EXISTS partner_invites (
+    id TEXT PRIMARY KEY,
+    business_id TEXT NOT NULL,
+    code TEXT UNIQUE NOT NULL,
+    default_profit_share REAL DEFAULT 0.0,
+    max_uses INTEGER DEFAULT 1,
+    used_count INTEGER DEFAULT 0,
+    created_by_id TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME,
+    status TEXT DEFAULT 'active', -- 'active', 'exhausted', 'revoked'
+    FOREIGN KEY(business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+    FOREIGN KEY(created_by_id) REFERENCES users(id) ON DELETE CASCADE
+  );
   `;
 
   db.exec(schema);
