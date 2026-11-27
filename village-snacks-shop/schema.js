@@ -355,10 +355,10 @@ function seedInitialData() {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     busId,
-    'Shree Krishna Village Snacks & Sweets',
-    'Pure, Fresh & Authentic Village Snacks',
-    'Main Bazaar Chowk, Rampur Village, Dist. Kanpur, UP',
-    '+91 98765 43210',
+    'Village Snacks & Sweets',
+    'Partnership Snacks Shop',
+    'Main Bazaar Chowk',
+    '+91 00000 00000',
     'INR',
     'sold_quantity',
     'Sunday'
@@ -367,7 +367,7 @@ function seedInitialData() {
   // Default Passwords: hash of 'password123'
   const passwordHash = bcrypt.hashSync('password123', 10);
 
-  // Seed Partners (Brothers)
+  // Partners (Brothers) accounts
   const p1Id = 'user_partner_ramesh';
   const p2Id = 'user_partner_suresh';
   const p3Id = 'user_partner_mahesh';
@@ -376,147 +376,29 @@ function seedInitialData() {
   db.prepare(`
     INSERT INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(p1Id, busId, 'Ramesh Sharma (Partner)', 'ramesh@villagesnacks.com', 'ramesh', passwordHash, 'owner', '+91 98765 11111', 40.0, 'active');
+  `).run(p1Id, busId, 'Ramesh Sharma (Partner)', 'ramesh@villagesnacks.com', 'ramesh', passwordHash, 'owner', '', 40.0, 'active');
 
   db.prepare(`
     INSERT INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(p2Id, busId, 'Suresh Sharma (Partner)', 'suresh@villagesnacks.com', 'suresh', passwordHash, 'owner', '+91 98765 22222', 30.0, 'active');
+  `).run(p2Id, busId, 'Suresh Sharma (Partner)', 'suresh@villagesnacks.com', 'suresh', passwordHash, 'owner', '', 30.0, 'active');
 
   db.prepare(`
     INSERT INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(p3Id, busId, 'Mahesh Sharma (Partner)', 'mahesh@villagesnacks.com', 'mahesh', passwordHash, 'owner', '+91 98765 33333', 30.0, 'active');
+  `).run(p3Id, busId, 'Mahesh Sharma (Partner)', 'mahesh@villagesnacks.com', 'mahesh', passwordHash, 'owner', '', 30.0, 'active');
 
-  // Seed Employee
+  // Employee account
   db.prepare(`
     INSERT INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(empId, busId, 'Ramu Lal (Shop Operator)', 'ramu@villagesnacks.com', 'ramu', passwordHash, 'employee', '+91 98765 44444', 0.0, 'active');
+  `).run(empId, busId, 'Ramu Lal (Shop Operator)', 'ramu@villagesnacks.com', 'ramu', passwordHash, 'employee', '', 0.0, 'active');
 
-  // Seed Categories
-  const catNamkeen = 'cat_namkeen';
-  const catSweets = 'cat_sweets';
-  const catBeverages = 'cat_beverages';
-  const catBakery = 'cat_bakery';
-
-  db.prepare('INSERT INTO categories (id, business_id, name, description) VALUES (?, ?, ?, ?)').run(catNamkeen, busId, 'Traditional Namkeen & Chips', 'Crispy and savory deep-fried snacks');
-  db.prepare('INSERT INTO categories (id, business_id, name, description) VALUES (?, ?, ?, ?)').run(catSweets, busId, 'Daily Fresh Sweets', 'Freshly prepared milk and besan sweets');
-  db.prepare('INSERT INTO categories (id, business_id, name, description) VALUES (?, ?, ?, ?)').run(catBeverages, busId, 'Cold Drinks & Tea', 'Packaged beverages, juices and curd');
-  db.prepare('INSERT INTO categories (id, business_id, name, description) VALUES (?, ?, ?, ?)').run(catBakery, busId, 'Rusk & Biscuits', 'Local bakery toasts, biscuits and breads');
-
-  // Seed Items (as specified in prompt: Item A, Item D as Important Daily; Item B, C, E, F, G as Weekly)
-  const items = [
-    {
-      id: 'item_a',
-      name: 'Special Kaju Katli / Pure Ghee Sweets Box (Item A)',
-      cat: catSweets,
-      p_price: 350.0,
-      s_price: 450.0,
-      stock: 50,
-      unit: 'box',
-      classification: 'important_daily',
-      photo: 'https://images.unsplash.com/photo-1599785209707-a456fc1337bb?w=500&auto=format&fit=crop&q=60'
-    },
-    {
-      id: 'item_b',
-      name: 'Ratlami Spicy Sev 500g (Item B)',
-      cat: catNamkeen,
-      p_price: 80.0,
-      s_price: 110.0,
-      stock: 120,
-      unit: 'packet',
-      classification: 'weekly',
-      photo: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=500&auto=format&fit=crop&q=60'
-    },
-    {
-      id: 'item_c',
-      name: 'Crispy Masala Banana Chips (Item C)',
-      cat: catNamkeen,
-      p_price: 35.0,
-      s_price: 50.0,
-      stock: 150,
-      unit: 'packet',
-      classification: 'weekly',
-      photo: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=500&auto=format&fit=crop&q=60'
-    },
-    {
-      id: 'item_d',
-      name: 'Fresh Paneer / Khoya Sweets Tray (Item D)',
-      cat: catSweets,
-      p_price: 220.0,
-      s_price: 300.0,
-      stock: 60,
-      unit: 'box',
-      classification: 'important_daily',
-      photo: 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?w=500&auto=format&fit=crop&q=60'
-    },
-    {
-      id: 'item_e',
-      name: 'Roasted Salted Peanuts 250g (Item E)',
-      cat: catNamkeen,
-      p_price: 40.0,
-      s_price: 60.0,
-      stock: 100,
-      unit: 'packet',
-      classification: 'weekly',
-      photo: 'https://images.unsplash.com/photo-1567894340315-735d7c361db0?w=500&auto=format&fit=crop&q=60'
-    },
-    {
-      id: 'item_f',
-      name: 'Elaichi Suji Rusk Toast (Item F)',
-      cat: catBakery,
-      p_price: 30.0,
-      s_price: 45.0,
-      stock: 180,
-      unit: 'packet',
-      classification: 'weekly',
-      photo: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500&auto=format&fit=crop&q=60'
-    },
-    {
-      id: 'item_g',
-      name: 'Chilled Mango Lassi Bottle 250ml (Item G)',
-      cat: catBeverages,
-      p_price: 25.0,
-      s_price: 35.0,
-      stock: 140,
-      unit: 'piece',
-      classification: 'weekly',
-      photo: 'https://images.unsplash.com/photo-1546883492-c923ea0f9ec3?w=500&auto=format&fit=crop&q=60'
-    }
-  ];
-
-  const insertItem = db.prepare(`
-    INSERT INTO items (
-      id, business_id, category_id, name, photo_url, purchase_price, selling_price,
-      initial_stock, current_stock, unit, stock_threshold, supplier_name, classification, status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  const insertMovement = db.prepare(`
-    INSERT INTO stock_movements (id, business_id, item_id, user_id, quantity, movement_type, remarks)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  for (const it of items) {
-    insertItem.run(
-      it.id, busId, it.cat, it.name, it.photo, it.p_price, it.s_price,
-      it.stock, it.stock, it.unit, 15, 'Kanpur Wholesale Hub', it.classification, 'active'
-    );
-    insertMovement.run('mov_' + it.id, busId, it.id, p1Id, it.stock, 'purchase', 'Initial stock purchase');
-  }
-
-  // Seed initial notification
-  db.prepare(`
-    INSERT INTO notifications (id, business_id, target_role, title, message, type)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run('notif_01', busId, 'owner', 'Welcome to Village Snacks Management', 'System initialized with Partner & Employee accounts ready for remote monitoring.', 'info');
-
-  // Seed initial audit log
+  // Initial audit log
   db.prepare(`
     INSERT INTO audit_logs (id, business_id, user_id, user_name, action, details)
     VALUES (?, ?, ?, ?, ?, ?)
-  `).run('audit_01', busId, p1Id, 'Ramesh Sharma', 'SYSTEM_INITIALIZATION', 'Configured store parameters, default classifications and inventory items.');
+  `).run('audit_01', busId, p1Id, 'Ramesh Sharma', 'SYSTEM_INITIALIZATION', 'Initialized clean database schema.');
 }
 
 export { db };
