@@ -1,0 +1,306 @@
+import React, { useState, useEffect } from 'react';
+import { User, Item, Category, IssueCartItem } from './types';
+import { getAuthToken, clearAuth, apiRequest } from './services/api';
+import { Navbar } from './components/Navbar';
+import { Sidebar } from './components/Sidebar';
+import { ReceiptModal } from './components/ReceiptModal';
+import { LoginView } from './views/LoginView';
+import { DashboardView } from './views/DashboardView';
+import { InventoryView } from './views/InventoryView';
+import { IssueCartView } from './views/IssueCartView';
+import { ReturnsView } from './views/ReturnsView';
+import { SalesView } from './views/SalesView';
+import { DailyClosingView } from './views/DailyClosingView';
+import { WeeklyClosingView } from './views/WeeklyClosingView';
+import { ExpensesView } from './views/ExpensesView';
+import { PartnersView } from './views/PartnersView';
+import { ReportsView } from './views/ReportsView';
+import { AuditLogView } from './views/AuditLogView';
+import { SettingsView } from './views/SettingsView';
+import { StockMovementView } from './views/StockMovementView';
+import { IssueHistoryView } from './views/IssueHistoryView';
+
+export function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [currentTab, setCurrentTab] = useState<string>('dashboard');
+  const [isWsConnected, setIsWsConnected] = useState<boolean>(false);
+  const [receiptModalData, setReceiptModalData] = useState<any>(null);
+
+  // Global Shop Data
+  const [metrics, setMetrics] = useState<any>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [issueCart, setIssueCart] = useState<IssueCartItem[]>([]);
+
+  // Check existing session
+  useEffect(() => {
+    const token = getAuthToken();
+    const storedUser = localStorage.getItem('vss_user');
+    if (token && storedUser) {
+      try {
+        const u = JSON.parse(storedUser);
+        setUser(u);
+      } catch (e) {
+        clearAuth();
+      }
+    }
+  }, []);
+
+  // Fetch Core Data
+  const loadCoreData = async () => {
+    if (!user) return;
+    try {
+      const [m, it, cat] = await Promise.all([
+        apiRequest('/dashboard/metrics'),
+        apiRequest('/items'),
+        apiRequest('/categories')
+      ]);
+      setMetrics(m);
+      setItems(it);
+      setCategories(cat);
+    } catch (e) {
+      console.error('Error fetching core shop data:', e);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      loadCoreData();
+    }
+  }, [user]);
+
+  // WebSocket Live Sync
+  useEffect(() => {
+    if (!user) return;
+
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.hostname}:5000`;
+    let ws: WebSocket | null = null;
+    let reconnectTimeout: any = null;
+
+    const connectWs = () => {
+      try {
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = () => {
+          setIsWsConnected(true);
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const parsed = JSON.parse(event.data);
+            // Whenever inventory, sales, issues or closings change, refresh metrics & items
+            if ([
+              'INVENTORY_CHANGED', 'ISSUE_CREATED', 'SALE_RECORDED',
+              'RETURN_SUBMITTED', 'DAILY_CLOSING_SUBMITTED', 'WEEKLY_CLOSING_SUBMITTED',
+              'EXPENSE_RECORDED'
+            ].includes(parsed.type)) {
+              loadCoreData();
+            }
+          } catch (err) {
+            console.error('WS parse error:', err);
+          }
+        };
+
+        ws.onclose = () => {
+          setIsWsConnected(false);
+          reconnectTimeout = setTimeout(connectWs, 3000);
+        };
+
+        ws.onerror = () => {
+          ws?.close();
+        };
+      } catch (e) {
+        reconnectTimeout = setTimeout(connectWs, 3000);
+      }
+    };
+
+    connectWs();
+
+    return () => {
+      clearTimeout(reconnectTimeout);
+      ws?.close();
+    };
+  }, [user]);
+
+  // Cart Management
+  const handleAddToCart = (item: Item, qty = 1) => {
+    setIssueCart(prev => {
+      const existing = prev.find(ci => ci.item.id === item.id);
+      if (existing) {
+        return prev.map(ci => ci.item.id === item.id ? { ...ci, quantity: ci.quantity + qty } : ci);
+      }
+      return [...prev, { item, quantity: qty }];
+    });
+    setCurrentTab(user?.role === 'owner' ? 'issues' : 'issue_cart');
+  };
+
+  const handleUpdateCartQty = (itemId: string, qty: number) => {
+    setIssueCart(prev => prev.map(ci => ci.item.id === itemId ? { ...ci, quantity: qty } : ci));
+  };
+
+  const handleRemoveCartItem = (itemId: string) => {
+    setIssueCart(prev => prev.filter(ci => ci.item.id !== itemId));
+  };
+
+  const handleClearCart = () => {
+    setIssueCart([]);
+  };
+
+  const handleLogout = () => {
+    clearAuth();
+    setUser(null);
+    setCurrentTab('dashboard');
+  };
+
+  if (!user) {
+    return <LoginView onLoginSuccess={(u) => setUser(u)} />;
+  }
+
+  const isOwner = user.role === 'owner';
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      {/* Navigation Bar */}
+      <Navbar
+        user={user}
+        onLogout={handleLogout}
+        onRefresh={loadCoreData}
+        isWsConnected={isWsConnected}
+      />
+
+      <div className="flex-1 flex overflow-hidden">
+        {/* Sidebar */}
+        <Sidebar
+          currentTab={currentTab}
+          setCurrentTab={setCurrentTab}
+          role={user.role}
+          reconciliationMode={user.reconciliationMode}
+        />
+
+        {/* Main Content Workspace */}
+        <main className="flex-1 p-4 lg:p-8 overflow-y-auto">
+          {currentTab === 'dashboard' && (
+            <DashboardView
+              metrics={metrics}
+              user={user}
+              onNavigate={(tab) => setCurrentTab(tab)}
+            />
+          )}
+
+          {currentTab === 'inventory' && (
+            <InventoryView
+              items={items}
+              categories={categories}
+              isOwner={isOwner}
+              onRefresh={loadCoreData}
+              onAddToCart={handleAddToCart}
+            />
+          )}
+
+          {(currentTab === 'issues' || currentTab === 'issue_cart') && (
+            <div className="space-y-8">
+              <IssueCartView
+                cart={issueCart}
+                availableItems={items}
+                onUpdateQuantity={handleUpdateCartQty}
+                onRemoveItem={handleRemoveCartItem}
+                onClearCart={handleClearCart}
+                onIssueSuccess={(receipt) => setReceiptModalData(receipt)}
+              />
+              <IssueHistoryView
+                onViewReceipt={(receipt) => setReceiptModalData(receipt)}
+              />
+            </div>
+          )}
+
+          {currentTab === 'returns' && (
+            <ReturnsView
+              items={items}
+              isOwner={isOwner}
+              onRefresh={loadCoreData}
+            />
+          )}
+
+          {currentTab === 'sales' && (
+            <SalesView
+              items={items}
+              isOwner={isOwner}
+              onRefresh={loadCoreData}
+              onSaleCompleted={(receipt) => setReceiptModalData(receipt)}
+            />
+          )}
+
+          {currentTab === 'daily_closing' && (
+            <DailyClosingView
+              isOwner={isOwner}
+              reconciliationMode={user.reconciliationMode}
+              onRefresh={loadCoreData}
+            />
+          )}
+
+          {currentTab === 'weekly_closing' && (
+            <WeeklyClosingView
+              isOwner={isOwner}
+              onRefresh={loadCoreData}
+            />
+          )}
+
+          {currentTab === 'expenses' && (
+            <ExpensesView
+              isOwner={isOwner}
+              onRefresh={loadCoreData}
+            />
+          )}
+
+          {currentTab === 'stock_movement' && (
+            <StockMovementView />
+          )}
+
+          {currentTab === 'partners' && (
+            <PartnersView />
+          )}
+
+          {currentTab === 'reports' && (
+            <ReportsView />
+          )}
+
+          {currentTab === 'audit_log' && (
+            <AuditLogView />
+          )}
+
+          {currentTab === 'settings' && (
+            <SettingsView />
+          )}
+
+          {currentTab === 'history' && (
+            <IssueHistoryView
+              onViewReceipt={(receipt) => setReceiptModalData(receipt)}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Printable Receipt Modal */}
+      {receiptModalData && (
+        <ReceiptModal
+          isOpen={!!receiptModalData}
+          onClose={() => setReceiptModalData(null)}
+          title={receiptModalData.title}
+          receiptNumber={receiptModalData.receiptNumber}
+          date={receiptModalData.date}
+          employeeName={receiptModalData.employeeName}
+          items={receiptModalData.items}
+          subtotal={receiptModalData.subtotal}
+          discount={receiptModalData.discount}
+          totalAmount={receiptModalData.totalAmount}
+          paymentMethod={receiptModalData.paymentMethod}
+          remarks={receiptModalData.remarks}
+          shopName={user.businessName}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;
