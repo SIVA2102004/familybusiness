@@ -52,7 +52,6 @@ Open your browser at:
 
 | Role | Username | Password | Notes |
 |---|---|---|---|
-| **Master Admin** | `SIVA` | `siva@200456` | Full Master Admin & Owner Control |
-| **Partner / Brother 2** | `suresh` | `password123` | 25% Profit Share, Remote Dashboard |
-| **Partner / Brother 3** | `mahesh` | `password123` | 25% Profit Share, Remote Dashboard |
-| **Shop Attendant** | `ramu` | `password123` | Counter POS, Issue Cart, Daily/Weekly Closing |
+| **Master Admin** | `SIVA` | `siva@200456` | Full Master Admin & Owner Control (100% Share) |
+
+*(All other partner and employee accounts can be added or invited directly by Master Admin SIVA from the Partners page!)*

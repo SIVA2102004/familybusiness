@@ -380,36 +380,14 @@ function seedInitialData() {
     );
   }
 
-  // Default Passwords
-  const passwordHash = bcrypt.hashSync('password123', 10);
+  // Master Account SIVA
   const sivaPasswordHash = bcrypt.hashSync('siva@200456', 10);
-
-  // Master Partner & Brothers accounts
   const p1Id = 'user_partner_siva';
-  const p2Id = 'user_partner_suresh';
-  const p3Id = 'user_partner_mahesh';
-  const empId = 'user_employee_ramu';
 
   db.prepare(`
     INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(p1Id, busId, 'SIVA (Master Admin)', 'siva@villagesnacks.com', 'SIVA', sivaPasswordHash, 'owner', '', 50.0, 'active');
-
-  db.prepare(`
-    INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(p2Id, busId, 'Suresh Sharma (Partner)', 'suresh@villagesnacks.com', 'suresh', passwordHash, 'owner', '', 25.0, 'active');
-
-  db.prepare(`
-    INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(p3Id, busId, 'Mahesh Sharma (Partner)', 'mahesh@villagesnacks.com', 'mahesh', passwordHash, 'owner', '', 25.0, 'active');
-
-  // Employee account
-  db.prepare(`
-    INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(empId, busId, 'Ramu Lal (Shop Operator)', 'ramu@villagesnacks.com', 'ramu', passwordHash, 'employee', '', 0.0, 'active');
+  `).run(p1Id, busId, 'SIVA (Master Admin)', 'siva@villagesnacks.com', 'SIVA', sivaPasswordHash, 'owner', '', 100.0, 'active');
 
   // Categories for the shop
   const catSnacks = 'cat_snacks';

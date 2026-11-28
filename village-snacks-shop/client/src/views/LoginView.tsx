@@ -87,17 +87,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     }
   };
 
-  const handleQuickDemo = (userRole: 'owner' | 'employee') => {
-    setAuthMode('login');
-    if (userRole === 'owner') {
-      setUsername('SIVA');
-      setPassword('siva@200456');
-    } else {
-      setUsername('ramu');
-      setPassword('password123');
-    }
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-slate-50 to-orange-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -285,31 +274,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               </button>
             </form>
           )}
-
-          {/* Quick Demo Switcher */}
-          <div className="pt-3 border-t border-slate-100">
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">
-              Quick Test Accounts
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickDemo('owner')}
-                className="p-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl text-left cursor-pointer transition-colors"
-              >
-                <div className="font-bold text-indigo-900 text-xs">Master Admin</div>
-                <div className="text-[10px] text-indigo-600">User: SIVA</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemo('employee')}
-                className="p-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-left cursor-pointer transition-colors"
-              >
-                <div className="font-bold text-emerald-900 text-xs">Shop Attendant</div>
-                <div className="text-[10px] text-emerald-600">User: ramu</div>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
