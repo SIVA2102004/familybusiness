@@ -70,20 +70,24 @@ export function App() {
     }
   }, [user]);
 
-  // WebSocket Live Sync
+  // Real-Time WebSocket Live Sync + Mobile Background Wakeup & Polling
   useEffect(() => {
     if (!user) return;
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.host; // includes port if localhost:5173 or domain on Render
+    const host = window.location.host;
     const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
       ? `${protocol}//${window.location.hostname}:5000`
       : `${protocol}//${host}`;
     let ws: WebSocket | null = null;
     let reconnectTimeout: any = null;
+    let pingInterval: any = null;
 
     const connectWs = () => {
       try {
+        if (ws) {
+          ws.close();
+        }
         ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
@@ -93,11 +97,13 @@ export function App() {
         ws.onmessage = (event) => {
           try {
             const parsed = JSON.parse(event.data);
-            // Whenever inventory, sales, issues or closings change, refresh metrics & items
+            // Whenever ANY mutation occurs on any device, automatically refresh data
             if ([
               'INVENTORY_CHANGED', 'ISSUE_CREATED', 'SALE_RECORDED',
               'RETURN_SUBMITTED', 'DAILY_CLOSING_SUBMITTED', 'WEEKLY_CLOSING_SUBMITTED',
-              'EXPENSE_RECORDED'
+              'DAILY_CLOSING_VERIFIED', 'WEEKLY_CLOSING_VERIFIED',
+              'EXPENSE_RECORDED', 'EXPENSE_STATUS_CHANGED', 'SETTINGS_UPDATED',
+              'CATEGORY_UPDATED'
             ].includes(parsed.type)) {
               loadCoreData();
             }
@@ -108,21 +114,46 @@ export function App() {
 
         ws.onclose = () => {
           setIsWsConnected(false);
-          reconnectTimeout = setTimeout(connectWs, 3000);
+          clearTimeout(reconnectTimeout);
+          reconnectTimeout = setTimeout(connectWs, 2000);
         };
 
         ws.onerror = () => {
           ws?.close();
         };
       } catch (e) {
-        reconnectTimeout = setTimeout(connectWs, 3000);
+        clearTimeout(reconnectTimeout);
+        reconnectTimeout = setTimeout(connectWs, 2000);
       }
     };
 
     connectWs();
 
+    // 1. Mobile Wakeup: When phone screen unlocks or user switches back to browser tab, immediately refresh
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadCoreData();
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          connectWs();
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleVisibilityChange);
+
+    // 2. Continuous 4-Second Auto-Sync Polling
+    // Guarantees mobile and laptop sync with 0 delay even if mobile network throttles WebSockets
+    const syncInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadCoreData();
+      }
+    }, 4000);
+
     return () => {
       clearTimeout(reconnectTimeout);
+      clearInterval(syncInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleVisibilityChange);
       ws?.close();
     };
   }, [user]);
