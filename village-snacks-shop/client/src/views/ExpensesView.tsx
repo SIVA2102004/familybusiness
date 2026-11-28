@@ -28,6 +28,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ isOwner, onRefresh }
   const [expenseDate, setExpenseDate] = useState(new Date().toISOString().slice(0, 10));
   const [paidBy, setPaidBy] = useState('');
   const [description, setDescription] = useState('');
+  const [includeInWeekly, setIncludeInWeekly] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const fetchExpenses = async () => {
@@ -62,7 +63,8 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ isOwner, onRefresh }
           payment_method: paymentMethod,
           expense_date: expenseDate,
           paid_by: paidBy,
-          description
+          description,
+          include_in_weekly_closing: includeInWeekly
         })
       });
 
@@ -76,6 +78,20 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ isOwner, onRefresh }
       alert(err.message || 'Error recording expense');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleToggleWeekly = async (id: string, currentVal: number) => {
+    try {
+      const newVal = currentVal === 1 ? 0 : 1;
+      await apiRequest(`/expenses/${id}/toggle-weekly`, {
+        method: 'PUT',
+        body: JSON.stringify({ include_in_weekly_closing: newVal === 1 })
+      });
+      fetchExpenses();
+      onRefresh();
+    } catch (e: any) {
+      alert(e.message || 'Error updating expense status');
     }
   };
 
@@ -140,6 +156,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ isOwner, onRefresh }
                 <th className="py-2.5 px-3 font-semibold">Method</th>
                 <th className="py-2.5 px-3 font-semibold">Recorded By</th>
                 <th className="py-2.5 px-3 font-semibold text-right">Amount</th>
+                <th className="py-2.5 px-3 font-semibold text-center">Weekly Closing</th>
                 <th className="py-2.5 px-3 font-semibold text-center">Status</th>
                 {isOwner && <th className="py-2.5 px-4 font-semibold text-right">Action</th>}
               </tr>
@@ -147,7 +164,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ isOwner, onRefresh }
             <tbody className="divide-y divide-slate-100">
               {expenses.length === 0 ? (
                 <tr>
-                  <td colSpan={isOwner ? 8 : 7} className="py-8 text-center text-slate-400">
+                  <td colSpan={isOwner ? 9 : 8} className="py-8 text-center text-slate-400">
                     No expense bills recorded yet.
                   </td>
                 </tr>
@@ -164,6 +181,33 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ isOwner, onRefresh }
                     <td className="py-3 px-3 text-slate-600 uppercase font-medium">{e.payment_method}</td>
                     <td className="py-3 px-3 text-slate-600">{e.recorded_by_name}</td>
                     <td className="py-3 px-3 text-right font-bold text-rose-600">₹{e.amount.toFixed(2)}</td>
+                    <td className="py-3 px-3 text-center">
+                      {isOwner ? (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleWeekly(e.id, e.include_in_weekly_closing ?? 1)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-all border ${
+                            (e.include_in_weekly_closing ?? 1) === 1
+                              ? 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
+                              : 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200'
+                          }`}
+                          title="Click to toggle between Weekly Calculation or Keep Separately"
+                        >
+                          <span className={`w-2 h-2 rounded-full ${
+                            (e.include_in_weekly_closing ?? 1) === 1 ? 'bg-indigo-600' : 'bg-slate-400'
+                          }`} />
+                          {(e.include_in_weekly_closing ?? 1) === 1 ? 'In Weekly Closing' : 'Kept Separate'}
+                        </button>
+                      ) : (
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          (e.include_in_weekly_closing ?? 1) === 1
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            : 'bg-slate-100 text-slate-600 border border-slate-200'
+                        }`}>
+                          {(e.include_in_weekly_closing ?? 1) === 1 ? 'In Weekly' : 'Separate'}
+                        </span>
+                      )}
+                    </td>
                     <td className="py-3 px-3 text-center">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                         e.approval_status === 'approved'
@@ -283,6 +327,35 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({ isOwner, onRefresh }
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl"
                 />
+              </div>
+
+              {/* Weekly Calculation Sliding Button */}
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                  <div className="font-bold text-slate-800 text-xs">Include in Weekly Calculation</div>
+                  <div className="text-[11px] text-slate-500">
+                    {includeInWeekly 
+                      ? 'Deducted automatically during Weekly Closing' 
+                      : 'Kept separately (Not deducted from weekly sales)'}
+                  </div>
+                </div>
+
+                {/* Sliding Toggle Switch */}
+                <button
+                  type="button"
+                  onClick={() => setIncludeInWeekly(!includeInWeekly)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
+                    includeInWeekly ? 'bg-indigo-600' : 'bg-slate-300'
+                  }`}
+                  role="switch"
+                  aria-checked={includeInWeekly}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                      includeInWeekly ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
               </div>
 
               <div className="pt-2 flex justify-end gap-2">

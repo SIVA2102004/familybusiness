@@ -878,7 +878,10 @@ app.get('/api/expenses', authenticateToken, (req, res) => {
 });
 
 app.post('/api/expenses', authenticateToken, (req, res) => {
-  const { name, category, amount, payment_method, expense_date, paid_by, description, bill_photo_url } = req.body;
+  const { 
+    name, category, amount, payment_method, expense_date, 
+    paid_by, description, bill_photo_url, include_in_weekly_closing 
+  } = req.body;
   const amt = parseFloat(amount);
   if (!name || isNaN(amt) || amt <= 0) {
     return res.status(400).json({ error: 'Expense name and valid amount are required' });
@@ -887,23 +890,39 @@ app.post('/api/expenses', authenticateToken, (req, res) => {
   const id = 'exp_' + uuidv4();
   const date = expense_date || new Date().toISOString().slice(0, 10);
   const status = req.user.role === 'owner' ? 'approved' : 'pending';
+  const includeWeekly = include_in_weekly_closing === false || include_in_weekly_closing === 0 ? 0 : 1;
 
   db.prepare(`
     INSERT INTO expenses (
       id, business_id, user_id, name, category, amount, payment_method,
-      expense_date, paid_by, description, bill_photo_url, approval_status, approved_by_id
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      expense_date, paid_by, description, bill_photo_url, approval_status, approved_by_id,
+      include_in_weekly_closing
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id, req.user.businessId, req.user.id, name, category || 'Miscellaneous', amt,
     payment_method || 'cash', date, paid_by || req.user.name, description || '',
-    bill_photo_url || null, status, req.user.role === 'owner' ? req.user.id : null
+    bill_photo_url || null, status, req.user.role === 'owner' ? req.user.id : null,
+    includeWeekly
   );
 
-  logAudit(req.user.businessId, req.user.id, req.user.name, 'RECORD_EXPENSE', `Recorded expense: ${name} (INR ${amt})`);
-  pushNotification(req.user.businessId, 'owner', 'Expense Recorded', `${req.user.name} recorded an expense of INR ${amt} under ${category}.`);
-  broadcastEvent('EXPENSE_RECORDED', { id, amount: amt, status });
+  const weeklyTag = includeWeekly ? 'Included in Weekly Closing' : 'Kept Separate (Isolated)';
+  logAudit(req.user.businessId, req.user.id, req.user.name, 'RECORD_EXPENSE', `Recorded expense: ${name} (INR ${amt}) - [${weeklyTag}]`);
+  pushNotification(req.user.businessId, 'owner', 'Expense Recorded', `${req.user.name} recorded an expense of INR ${amt} under ${category} (${weeklyTag}).`);
+  broadcastEvent('EXPENSE_RECORDED', { id, amount: amt, status, include_in_weekly_closing: includeWeekly });
 
-  res.status(201).json({ id, message: 'Expense recorded successfully', status });
+  res.status(201).json({ id, message: 'Expense recorded successfully', status, include_in_weekly_closing: includeWeekly });
+});
+
+app.put('/api/expenses/:id/toggle-weekly', authenticateToken, requireOwner, (req, res) => {
+  const { include_in_weekly_closing } = req.body;
+  const val = include_in_weekly_closing ? 1 : 0;
+  db.prepare(`
+    UPDATE expenses SET include_in_weekly_closing = ? WHERE id = ? AND business_id = ?
+  `).run(val, req.params.id, req.user.businessId);
+
+  logAudit(req.user.businessId, req.user.id, req.user.name, 'EXPENSE_WEEKLY_TOGGLE', `Expense ${req.params.id} weekly inclusion set to ${val ? 'INCLUDED' : 'SEPARATE'}`);
+  broadcastEvent('EXPENSE_STATUS_CHANGED', { id: req.params.id, include_in_weekly_closing: val });
+  res.json({ success: true, message: `Expense updated to ${val ? 'included in weekly closing' : 'kept separate'}` });
 });
 
 app.put('/api/expenses/:id/approve', authenticateToken, requireOwner, (req, res) => {
@@ -1247,15 +1266,44 @@ app.get('/api/closings/weekly/calculate-preview', authenticateToken, (req, res) 
   const totalSold = itemsCalculation.reduce((acc, it) => acc + it.soldQuantity, 0);
   const expectedAmount = itemsCalculation.reduce((acc, it) => acc + it.expectedSalesValue, 0);
 
+  // Retrieve approved shop expenses specifically toggled to be included in weekly closing
+  const weeklyExpenses = db.prepare(`
+    SELECT id, name, category, amount, payment_method, expense_date, paid_by
+    FROM expenses
+    WHERE business_id = ? 
+      AND expense_date BETWEEN ? AND ? 
+      AND approval_status = 'approved'
+      AND (include_in_weekly_closing = 1 OR include_in_weekly_closing IS NULL)
+  `).all(businessId, defaultStartDate, defaultEndDate);
+
+  const totalWeeklyExpenses = weeklyExpenses.reduce((sum, e) => sum + e.amount, 0);
+
+  // Separate expenses not included in weekly calculation
+  const separateExpenses = db.prepare(`
+    SELECT id, name, category, amount, payment_method, expense_date, paid_by
+    FROM expenses
+    WHERE business_id = ? 
+      AND expense_date BETWEEN ? AND ? 
+      AND approval_status = 'approved'
+      AND include_in_weekly_closing = 0
+  `).all(businessId, defaultStartDate, defaultEndDate);
+
+  const totalSeparateExpenses = separateExpenses.reduce((sum, e) => sum + e.amount, 0);
+
   res.json({
     weekStartDate: defaultStartDate,
     weekEndDate: defaultEndDate,
     items: itemsCalculation,
+    expenses: weeklyExpenses,
+    separateExpenses: separateExpenses,
     summary: {
       totalItemsIssued: totalIssued,
       totalItemsReturned: totalReturned,
       totalItemsSold: totalSold,
-      expectedSalesAmount: expectedAmount
+      expectedSalesAmount: expectedAmount,
+      totalWeeklyExpenses: totalWeeklyExpenses,
+      totalSeparateExpenses: totalSeparateExpenses,
+      netWeeklyPayable: Math.max(0, expectedAmount - totalWeeklyExpenses)
     }
   });
 });

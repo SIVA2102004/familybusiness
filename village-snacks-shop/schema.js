@@ -199,6 +199,7 @@ export function initDatabase() {
     bill_photo_url TEXT,
     approval_status TEXT DEFAULT 'approved', -- 'pending', 'approved', 'rejected'
     approved_by_id TEXT,
+    include_in_weekly_closing INTEGER DEFAULT 1, -- 1 = Add in weekly calculation, 0 = Keep separately
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(business_id) REFERENCES businesses(id) ON DELETE CASCADE,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -363,6 +364,11 @@ export function initDatabase() {
   // Safe table migrations for existing installations
   try {
     db.prepare("ALTER TABLE items ADD COLUMN pieces_per_packet INTEGER DEFAULT 1").run();
+  } catch (e) {
+    // Column already exists, safe to ignore
+  }
+  try {
+    db.prepare("ALTER TABLE expenses ADD COLUMN include_in_weekly_closing INTEGER DEFAULT 1").run();
   } catch (e) {
     // Column already exists, safe to ignore
   }
