@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Village Snacks Shop Management System",
   "scripts": {
-    "postinstall": "cd village-snacks-shop && npm install && cd client && npm install",
+    "postinstall": "cd village-snacks-shop && npm install --omit=dev && cd client && npm install --prefer-offline",
     "build": "cd village-snacks-shop/client && npm run build",
     "start": "cd village-snacks-shop && node server.js"
   }

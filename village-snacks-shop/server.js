@@ -1634,4 +1634,21 @@ server.listen(PORT, () => {
   console.log(`HTTP API: http://localhost:${PORT}`);
   console.log(`WebSocket Server: ws://localhost:${PORT}`);
   console.log(`====================================================`);
+
+  // Zero-Sleep Keep-Alive: Ping itself every 10 minutes when running on Render
+  const liveUrl = process.env.RENDER_EXTERNAL_URL || 'https://familybusiness.onrender.com';
+  if (process.env.NODE_ENV === 'production' || process.env.RENDER) {
+    console.log(`[Keep-Alive] 24/7 self-pinger initialized for ${liveUrl}`);
+    setInterval(async () => {
+      try {
+        const pingEndpoint = `${liveUrl}/api/health`;
+        const res = await fetch(pingEndpoint);
+        if (res.ok) {
+          console.log(`[Keep-Alive] Self-ping successful at ${new Date().toISOString()}`);
+        }
+      } catch (err) {
+        console.warn(`[Keep-Alive] Self-ping failed:`, err.message);
+      }
+    }, 10 * 60 * 1000); // 10 minutes
+  }
 });
