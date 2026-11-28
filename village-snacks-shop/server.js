@@ -43,6 +43,46 @@ if (!fs.existsSync(uploadsDir)) {
 }
 app.use('/uploads', express.static(uploadsDir));
 
+// Generic File Upload Endpoint (Supports JPG, PNG, WEBP, and PDF)
+app.post('/api/upload', (req, res) => {
+  try {
+    const { fileData, fileName, fileType } = req.body;
+    if (!fileData) {
+      return res.status(400).json({ error: 'No file data provided' });
+    }
+
+    // Determine extension
+    let ext = '.jpg';
+    if (fileType) {
+      if (fileType.includes('pdf')) ext = '.pdf';
+      else if (fileType.includes('png')) ext = '.png';
+      else if (fileType.includes('webp')) ext = '.webp';
+      else if (fileType.includes('jpeg') || fileType.includes('jpg')) ext = '.jpg';
+    } else if (fileName) {
+      const match = fileName.match(/\.[0-9a-z]+$/i);
+      if (match) ext = match[0].toLowerCase();
+    }
+
+    // Extract raw base64 data
+    const base64Data = fileData.replace(/^data:[^;]+;base64,/, '');
+    const uniqueFileName = `doc_${Date.now()}_${uuidv4().slice(0, 8)}${ext}`;
+    const filePath = path.join(uploadsDir, uniqueFileName);
+
+    fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
+
+    const fileUrl = `/uploads/${uniqueFileName}`;
+    res.json({
+      success: true,
+      fileUrl,
+      fileName: fileName || uniqueFileName,
+      fileType: ext.replace('.', '')
+    });
+  } catch (err) {
+    console.error('File upload error:', err);
+    res.status(500).json({ error: 'Failed to upload file' });
+  }
+});
+
 // --- REAL-TIME WEBSOCKET BROADCAST SYSTEM ---
 const connectedClients = new Set();
 

@@ -124,6 +124,7 @@ export interface ExpenseRecord {
   description?: string;
   approval_status: 'pending' | 'approved' | 'rejected';
   approved_by_name?: string;
+  bill_photo_url?: string;
   include_in_weekly_closing: number; // 1 = included in weekly closing, 0 = kept separate
   recorded_by_name: string;
 }
