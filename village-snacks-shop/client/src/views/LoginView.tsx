@@ -90,8 +90,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
   const handleQuickDemo = (userRole: 'owner' | 'employee') => {
     setAuthMode('login');
     if (userRole === 'owner') {
-      setUsername('ramesh');
-      setPassword('password123');
+      setUsername('SIVA');
+      setPassword('siva@200456');
     } else {
       setUsername('ramu');
       setPassword('password123');
@@ -297,8 +297,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                 onClick={() => handleQuickDemo('owner')}
                 className="p-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl text-left cursor-pointer transition-colors"
               >
-                <div className="font-bold text-indigo-900 text-xs">Partner / Owner</div>
-                <div className="text-[10px] text-indigo-600">User: ramesh</div>
+                <div className="font-bold text-indigo-900 text-xs">Master Admin</div>
+                <div className="text-[10px] text-indigo-600">User: SIVA</div>
               </button>
               <button
                 type="button"

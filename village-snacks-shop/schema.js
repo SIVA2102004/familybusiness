@@ -380,11 +380,12 @@ function seedInitialData() {
     );
   }
 
-  // Default Passwords: hash of 'password123'
+  // Default Passwords
   const passwordHash = bcrypt.hashSync('password123', 10);
+  const sivaPasswordHash = bcrypt.hashSync('siva@200456', 10);
 
-  // Partners (Brothers) accounts
-  const p1Id = 'user_partner_ramesh';
+  // Master Partner & Brothers accounts
+  const p1Id = 'user_partner_siva';
   const p2Id = 'user_partner_suresh';
   const p3Id = 'user_partner_mahesh';
   const empId = 'user_employee_ramu';
@@ -392,17 +393,17 @@ function seedInitialData() {
   db.prepare(`
     INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(p1Id, busId, 'Ramesh Sharma (Partner)', 'ramesh@villagesnacks.com', 'ramesh', passwordHash, 'owner', '', 40.0, 'active');
+  `).run(p1Id, busId, 'SIVA (Master Admin)', 'siva@villagesnacks.com', 'SIVA', sivaPasswordHash, 'owner', '', 50.0, 'active');
 
   db.prepare(`
     INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(p2Id, busId, 'Suresh Sharma (Partner)', 'suresh@villagesnacks.com', 'suresh', passwordHash, 'owner', '', 30.0, 'active');
+  `).run(p2Id, busId, 'Suresh Sharma (Partner)', 'suresh@villagesnacks.com', 'suresh', passwordHash, 'owner', '', 25.0, 'active');
 
   db.prepare(`
     INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(p3Id, busId, 'Mahesh Sharma (Partner)', 'mahesh@villagesnacks.com', 'mahesh', passwordHash, 'owner', '', 30.0, 'active');
+  `).run(p3Id, busId, 'Mahesh Sharma (Partner)', 'mahesh@villagesnacks.com', 'mahesh', passwordHash, 'owner', '', 25.0, 'active');
 
   // Employee account
   db.prepare(`

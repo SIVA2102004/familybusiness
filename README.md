@@ -52,7 +52,7 @@ Open your browser at:
 
 | Role | Username | Password | Notes |
 |---|---|---|---|
-| **Partner / Brother 1** | `ramesh` | `password123` | 40% Profit Share, Full Partner Controls |
-| **Partner / Brother 2** | `suresh` | `password123` | 30% Profit Share, Remote Dashboard |
-| **Partner / Brother 3** | `mahesh` | `password123` | 30% Profit Share, Remote Dashboard |
+| **Master Admin** | `SIVA` | `siva@200456` | Full Master Admin & Owner Control |
+| **Partner / Brother 2** | `suresh` | `password123` | 25% Profit Share, Remote Dashboard |
+| **Partner / Brother 3** | `mahesh` | `password123` | 25% Profit Share, Remote Dashboard |
 | **Shop Attendant** | `ramu` | `password123` | Counter POS, Issue Cart, Daily/Weekly Closing |
