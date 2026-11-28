@@ -7,7 +7,9 @@ import {
   ShoppingCart, 
   AlertCircle,
   Truck,
-  FileCheck
+  FileCheck,
+  Search,
+  Package
 } from 'lucide-react';
 import { IssueCartItem, Item } from '../types';
 import { apiRequest } from '../services/api';
@@ -31,19 +33,11 @@ export const IssueCartView: React.FC<IssueCartViewProps> = ({
 }) => {
   const [remarks, setRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [selectedAddId, setSelectedAddId] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedClassification, setSelectedClassification] = useState<string>('all');
 
   const totalQuantity = cart.reduce((acc, ci) => acc + ci.quantity, 0);
   const totalEstimatedValue = cart.reduce((acc, ci) => acc + (ci.quantity * ci.item.selling_price), 0);
-
-  const handleAddItemFromDropdown = (id: string) => {
-    if (!id) return;
-    const it = availableItems.find(x => x.id === id);
-    if (it) {
-      onUpdateQuantity(it.id, 1);
-      setSelectedAddId('');
-    }
-  };
 
   const handleConfirmIssue = async () => {
     if (cart.length === 0) {
@@ -93,64 +87,173 @@ export const IssueCartView: React.FC<IssueCartViewProps> = ({
     }
   };
 
+  // Filter items for visual card display
+  const filteredAvailable = availableItems.filter(it => {
+    const matchesSearch = it.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesClass = selectedClassification === 'all' || it.classification === selectedClassification;
+    return matchesSearch && matchesClass;
+  });
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* Top Banner Notice */}
       <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 flex items-start gap-3">
         <Truck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
         <div>
           <span className="font-bold">Item Issue / Distribution Principle:</span>
           <p className="mt-0.5">
-            Items added to this cart represent stock physically handed to the employee for shop operation. 
-            <strong> An issue is NOT counted as a sale.</strong> At the end of the shift, unsold or returned items are recorded, and net sold quantities are computed in the Daily or Weekly closing.
+            Select items from the cards below to hand over to the counter employee for daily or weekly selling. 
+            <strong> An issue is NOT counted as a sale.</strong> At closing, returned items are deducted to calculate actual net sales.
           </p>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-        {/* Header Bar */}
-        <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="font-bold text-slate-800 text-base flex items-center gap-2">
-              <ShoppingCart className="w-5 h-5 text-amber-500" />
-              Stock Issue Cart ({cart.length} distinct items)
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">Configure stock handed over to employee</p>
+      {/* Visual Item Cards Section for 1-Click Adding to Issue Cart */}
+      <div className="space-y-4">
+        {/* Search & Filter Bar */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search items to issue..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden"
+            />
           </div>
 
-          {/* Quick Item Picker */}
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2">
             <select
-              value={selectedAddId}
-              onChange={(e) => handleAddItemFromDropdown(e.target.value)}
-              className="text-xs px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden"
+              value={selectedClassification}
+              onChange={(e) => setSelectedClassification(e.target.value)}
+              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700"
             >
-              <option value="">+ Add More Items...</option>
-              {availableItems.filter(it => it.current_stock > 0).map(it => (
-                <option key={it.id} value={it.id}>
-                  {it.name} (Stock: {it.current_stock})
-                </option>
-              ))}
+              <option value="all">All Classifications</option>
+              <option value="important_daily">Important Daily Items</option>
+              <option value="weekly">Weekly Account Items</option>
             </select>
-
-            {cart.length > 0 && (
-              <button
-                onClick={onClearCart}
-                className="text-xs text-rose-500 hover:text-rose-700 px-3 py-2 rounded-xl border border-rose-100 hover:bg-rose-50 cursor-pointer"
-              >
-                Clear Cart
-              </button>
-            )}
           </div>
         </div>
 
-        {/* Cart Item Rows */}
+        {/* Product Cards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+          {filteredAvailable.map(item => {
+            const isOutOfStock = item.current_stock <= 0;
+            const isLowStock = item.current_stock <= item.stock_threshold && item.current_stock > 0;
+            const inCart = cart.find(ci => ci.item.id === item.id);
+
+            return (
+              <div 
+                key={item.id}
+                className="bg-white rounded-2xl border border-slate-200 shadow-2xs hover:shadow-md transition-all overflow-hidden flex flex-col group"
+              >
+                {/* Photo */}
+                <div className="h-40 bg-slate-100 relative overflow-hidden">
+                  <img
+                    src={item.photo_url || 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?w=500&auto=format&fit=crop&q=60'}
+                    alt={item.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  {/* Badges */}
+                  <div className="absolute top-2.5 left-2.5">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shadow-xs uppercase tracking-wider ${
+                      item.classification === 'important_daily'
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-blue-600 text-white'
+                    }`}>
+                      {item.classification === 'important_daily' ? 'Important Daily' : 'Weekly Account'}
+                    </span>
+                  </div>
+
+                  <div className="absolute top-2.5 right-2.5">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shadow-xs ${
+                      isOutOfStock
+                        ? 'bg-rose-500 text-white'
+                        : isLowStock
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-emerald-500 text-white'
+                    }`}>
+                      {isOutOfStock ? 'Out of Stock' : isLowStock ? 'Low Stock' : 'In Stock'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Details */}
+                <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                  <div>
+                    <div className="text-[11px] font-semibold text-amber-600 uppercase tracking-wider">
+                      {item.category_name || 'Snacks & Items'}
+                    </div>
+                    <h4 className="font-bold text-slate-800 text-sm mt-0.5 line-clamp-1" title={item.name}>
+                      {item.name}
+                    </h4>
+                  </div>
+
+                  {/* Pricing & Stock */}
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <div>
+                      <div className="text-slate-400 text-[10px]">Selling Price</div>
+                      <div className="text-base font-bold text-slate-900">₹{item.selling_price.toFixed(2)}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-slate-400 text-[10px]">Available</div>
+                      <div className={`font-bold ${isOutOfStock ? 'text-rose-600' : 'text-slate-800'}`}>
+                        {item.current_stock} <span className="text-[10px] font-normal text-slate-400">{item.unit}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Add to Issue Cart Button */}
+                  <button
+                    onClick={() => onUpdateQuantity(item.id, (inCart?.quantity || 0) + 1)}
+                    disabled={isOutOfStock}
+                    className={`w-full py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs ${
+                      inCart
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        : 'bg-amber-500 hover:bg-amber-600 disabled:bg-slate-200 disabled:cursor-not-allowed text-white'
+                    }`}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {inCart ? `In Cart (${inCart.quantity} ${item.unit}) - Add More` : '+ Add to Issue Cart'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Cart Summary & Handover Voucher Creation */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <ShoppingCart className="w-5 h-5 text-amber-500" />
+            <div>
+              <h3 className="font-bold text-slate-800 text-sm">
+                Selected Stock for Handover ({cart.length} items)
+              </h3>
+              <p className="text-xs text-slate-400">Review quantities before generating issue voucher</p>
+            </div>
+          </div>
+
+          {cart.length > 0 && (
+            <button
+              onClick={onClearCart}
+              className="text-xs text-rose-500 hover:text-rose-700 px-3 py-1.5 rounded-xl border border-rose-100 hover:bg-rose-50 cursor-pointer"
+            >
+              Clear Cart
+            </button>
+          )}
+        </div>
+
+        {/* Selected Cart Items */}
         <div className="divide-y divide-slate-100">
           {cart.length === 0 ? (
-            <div className="p-12 text-center text-slate-400 space-y-2">
-              <ShoppingCart className="w-10 h-10 mx-auto text-slate-300" />
-              <div className="text-sm font-medium">Your issue cart is currently empty.</div>
-              <div className="text-xs">Select items from the Inventory or use the dropdown above.</div>
+            <div className="p-8 text-center text-slate-400 space-y-1.5">
+              <ShoppingCart className="w-8 h-8 mx-auto text-slate-300" />
+              <div className="text-sm font-medium">Issue cart is currently empty.</div>
+              <div className="text-xs">Click <strong>"+ Add to Issue Cart"</strong> on any item card above.</div>
             </div>
           ) : (
             cart.map(ci => {
@@ -158,22 +261,17 @@ export const IssueCartView: React.FC<IssueCartViewProps> = ({
               const maxStock = ci.item.current_stock;
 
               return (
-                <div key={ci.item.id} className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors">
-                  <div className="flex items-center gap-3.5">
+                <div key={ci.item.id} className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors">
+                  <div className="flex items-center gap-3">
                     <img
                       src={ci.item.photo_url || 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?w=500&auto=format&fit=crop&q=60'}
                       alt={ci.item.name}
-                      className="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0"
+                      className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
                     />
                     <div>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
-                        ci.item.classification === 'important_daily' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'
-                      }`}>
-                        {ci.item.classification === 'important_daily' ? 'Important Daily' : 'Weekly Account'}
-                      </span>
-                      <h4 className="font-bold text-slate-800 text-sm mt-1">{ci.item.name}</h4>
+                      <h4 className="font-bold text-slate-800 text-sm">{ci.item.name}</h4>
                       <div className="text-xs text-slate-500">
-                        Selling Price: <strong className="text-slate-700">₹{ci.item.selling_price.toFixed(2)}</strong> | Available in Godown: {maxStock} {ci.item.unit}
+                        ₹{ci.item.selling_price.toFixed(2)} each | Godown Available: {maxStock} {ci.item.unit}
                       </div>
                     </div>
                   </div>
@@ -208,13 +306,13 @@ export const IssueCartView: React.FC<IssueCartViewProps> = ({
 
                     <div className="text-right min-w-[90px]">
                       <div className="text-sm font-bold text-slate-900">₹{lineTotal.toFixed(2)}</div>
-                      <div className="text-[10px] text-slate-400">Estimated value</div>
+                      <div className="text-[10px] text-slate-400">Total Value</div>
                     </div>
 
                     <button
                       onClick={() => onRemoveItem(ci.item.id)}
                       className="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
-                      title="Remove from cart"
+                      title="Remove item"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -225,34 +323,33 @@ export const IssueCartView: React.FC<IssueCartViewProps> = ({
           )}
         </div>
 
-        {/* Cart Summary & Handover Confirmation */}
+        {/* Voucher Submission */}
         {cart.length > 0 && (
-          <div className="p-6 bg-slate-50 border-t border-slate-200 space-y-4">
+          <div className="p-5 bg-slate-50 border-t border-slate-200 space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Handover Notes / Remarks</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Issue Remarks / Purpose</label>
               <input
                 type="text"
-                placeholder="e.g. Morning distribution for counter opening, festive rush..."
+                placeholder="e.g. Morning counter stock distribution..."
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl"
               />
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
               <div className="text-xs space-y-1 w-full sm:w-auto">
-                <div>Total Items in Batch: <strong className="text-slate-800">{cart.length} distinct</strong></div>
-                <div>Total Quantity: <strong className="text-slate-800">{totalQuantity} units</strong></div>
-                <div className="text-sm">Total Estimated Selling Value: <strong className="text-amber-600 text-base font-bold">₹{totalEstimatedValue.toFixed(2)}</strong></div>
+                <div>Total Quantity to Handover: <strong className="text-slate-800 font-bold">{totalQuantity} units</strong></div>
+                <div>Estimated Selling Value: <strong className="text-amber-600 text-sm font-bold">₹{totalEstimatedValue.toFixed(2)}</strong></div>
               </div>
 
               <button
                 onClick={handleConfirmIssue}
                 disabled={submitting}
-                className="w-full sm:w-auto px-6 py-3 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-2.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <FileCheck className="w-4 h-4" />
-                {submitting ? 'Processing Handover...' : 'SUBMIT ITEM ISSUE TRANSACTION'}
+                {submitting ? 'Generating Voucher...' : 'SUBMIT ISSUE TRANSACTION & PRINT VOUCHER'}
               </button>
             </div>
           </div>
