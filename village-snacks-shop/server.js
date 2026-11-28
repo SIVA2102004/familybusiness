@@ -1,3 +1,11 @@
+// Crash-Proof Process Protection for 24/7 Daily Operation
+process.on('uncaughtException', (err) => {
+  console.error('[CRITICAL] Uncaught Exception:', err);
+});
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('[CRITICAL] Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
 // server.js - Real-time Express Backend with WebSocket synchronization & Full Accounting Engine
 import express from 'express';
 import http from 'http';
@@ -1580,6 +1588,16 @@ app.get('/api/stock/movements', authenticateToken, (req, res) => {
   `).all(req.user.businessId);
 
   res.json(movements);
+});
+
+// 24/7 Keep-Alive & Health Check Endpoint
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+    service: 'Village Snacks Shop 24/7'
+  });
 });
 
 // Serve frontend build in production
