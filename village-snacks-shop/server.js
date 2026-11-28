@@ -459,6 +459,18 @@ app.put('/api/items/:id', authenticateToken, requireOwner, (req, res) => {
   res.json({ success: true, message: 'Item updated successfully' });
 });
 
+app.delete('/api/items/:id', authenticateToken, requireOwner, (req, res) => {
+  const { id } = req.params;
+  const item = db.prepare('SELECT * FROM items WHERE id = ? AND business_id = ?').get(id, req.user.businessId);
+  if (!item) return res.status(404).json({ error: 'Item not found' });
+
+  db.prepare('DELETE FROM items WHERE id = ? AND business_id = ?').run(id, req.user.businessId);
+
+  logAudit(req.user.businessId, req.user.id, req.user.name, 'DELETE_ITEM', `Deleted item: ${item.name} (ID: ${id})`);
+  broadcastEvent('INVENTORY_CHANGED', { itemId: id, action: 'deleted' });
+  res.json({ success: true, message: 'Item deleted successfully' });
+});
+
 // Adjust stock manually (Stock Management)
 app.post('/api/items/:id/adjust-stock', authenticateToken, requireOwner, (req, res) => {
   const { id } = req.params;

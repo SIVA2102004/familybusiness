@@ -362,23 +362,23 @@ export function initDatabase() {
 }
 
 function seedInitialData() {
-  const businessCheck = db.prepare('SELECT count(*) as count FROM businesses').get();
-  if (businessCheck.count > 0) return;
-
   const busId = 'biz_village_01';
-  db.prepare(`
-    INSERT INTO businesses (id, name, tagline, address, phone, currency, reconciliation_mode, weekly_closing_day)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    busId,
-    'Village Snacks & Sweets',
-    'Partnership Snacks Shop',
-    'Main Bazaar Chowk',
-    '+91 00000 00000',
-    'INR',
-    'sold_quantity',
-    'Sunday'
-  );
+  const businessCheck = db.prepare('SELECT count(*) as count FROM businesses WHERE id = ?').get(busId);
+  if (businessCheck.count === 0) {
+    db.prepare(`
+      INSERT INTO businesses (id, name, tagline, address, phone, currency, reconciliation_mode, weekly_closing_day)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      busId,
+      'Village Snacks & Sweets',
+      'Partnership Snacks Shop',
+      'Main Bazaar Chowk',
+      '+91 00000 00000',
+      'INR',
+      'sold_quantity',
+      'Sunday'
+    );
+  }
 
   // Default Passwords: hash of 'password123'
   const passwordHash = bcrypt.hashSync('password123', 10);
@@ -390,31 +390,120 @@ function seedInitialData() {
   const empId = 'user_employee_ramu';
 
   db.prepare(`
-    INSERT INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
+    INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(p1Id, busId, 'Ramesh Sharma (Partner)', 'ramesh@villagesnacks.com', 'ramesh', passwordHash, 'owner', '', 40.0, 'active');
 
   db.prepare(`
-    INSERT INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
+    INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(p2Id, busId, 'Suresh Sharma (Partner)', 'suresh@villagesnacks.com', 'suresh', passwordHash, 'owner', '', 30.0, 'active');
 
   db.prepare(`
-    INSERT INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
+    INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(p3Id, busId, 'Mahesh Sharma (Partner)', 'mahesh@villagesnacks.com', 'mahesh', passwordHash, 'owner', '', 30.0, 'active');
 
   // Employee account
   db.prepare(`
-    INSERT INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
+    INSERT OR IGNORE INTO users (id, business_id, name, email, username, password_hash, role, phone, profit_share, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(empId, busId, 'Ramu Lal (Shop Operator)', 'ramu@villagesnacks.com', 'ramu', passwordHash, 'employee', '', 0.0, 'active');
 
+  // Categories for the shop
+  const catSnacks = 'cat_snacks';
+  const catTobacco = 'cat_tobacco';
+  db.prepare('INSERT OR IGNORE INTO categories (id, business_id, name, description) VALUES (?, ?, ?, ?)').run(catSnacks, busId, 'Snacks & Packets', 'Packaged snacks and crispy bites');
+  db.prepare('INSERT OR IGNORE INTO categories (id, business_id, name, description) VALUES (?, ?, ?, ?)').run(catTobacco, busId, 'Smoking & Paan', 'Biddi and specialty products');
+
+  // Check if items already exist; if not, seed the 5 items
+  const itemsCheck = db.prepare('SELECT count(*) as count FROM items WHERE business_id = ?').get(busId);
+  if (itemsCheck.count > 0) return;
+
+  // User Items: CHINNA GOLD, PADDHA GOLD, BIDDI, KURKUR, CHATA PATTA
+  const shopItems = [
+    {
+      id: 'item_chinna_gold',
+      name: 'CHINNA GOLD',
+      cat: catTobacco,
+      p_price: 15.0,
+      s_price: 20.0,
+      stock: 100,
+      unit: 'packet',
+      classification: 'important_daily',
+      photo: 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?w=500&auto=format&fit=crop&q=60'
+    },
+    {
+      id: 'item_paddha_gold',
+      name: 'PADDHA GOLD',
+      cat: catTobacco,
+      p_price: 35.0,
+      s_price: 50.0,
+      stock: 80,
+      unit: 'packet',
+      classification: 'important_daily',
+      photo: 'https://images.unsplash.com/photo-1599785209707-a456fc1337bb?w=500&auto=format&fit=crop&q=60'
+    },
+    {
+      id: 'item_biddi',
+      name: 'BIDDI',
+      cat: catTobacco,
+      p_price: 8.0,
+      s_price: 12.0,
+      stock: 200,
+      unit: 'bundle',
+      classification: 'important_daily',
+      photo: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=500&auto=format&fit=crop&q=60'
+    },
+    {
+      id: 'item_kurkur',
+      name: 'KURKUR',
+      cat: catSnacks,
+      p_price: 16.0,
+      s_price: 20.0,
+      stock: 120,
+      unit: 'packet',
+      classification: 'weekly',
+      photo: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=500&auto=format&fit=crop&q=60'
+    },
+    {
+      id: 'item_chata_patta',
+      name: 'CHATA PATTA',
+      cat: catSnacks,
+      p_price: 7.0,
+      s_price: 10.0,
+      stock: 150,
+      unit: 'packet',
+      classification: 'weekly',
+      photo: 'https://images.unsplash.com/photo-1567894340315-735d7c361db0?w=500&auto=format&fit=crop&q=60'
+    }
+  ];
+
+  const insertItem = db.prepare(`
+    INSERT OR IGNORE INTO items (
+      id, business_id, category_id, name, photo_url, purchase_price, selling_price,
+      initial_stock, current_stock, unit, stock_threshold, supplier_name, classification, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const insertMovement = db.prepare(`
+    INSERT OR IGNORE INTO stock_movements (id, business_id, item_id, user_id, quantity, movement_type, remarks)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  for (const it of shopItems) {
+    insertItem.run(
+      it.id, busId, it.cat, it.name, it.photo, it.p_price, it.s_price,
+      it.stock, it.stock, it.unit, 15, 'Wholesale Distributor', it.classification, 'active'
+    );
+    insertMovement.run('mov_' + it.id, busId, it.id, p1Id, it.stock, 'purchase', 'Opening inventory stock');
+  }
+
   // Initial audit log
   db.prepare(`
-    INSERT INTO audit_logs (id, business_id, user_id, user_name, action, details)
+    INSERT OR IGNORE INTO audit_logs (id, business_id, user_id, user_name, action, details)
     VALUES (?, ?, ?, ?, ?, ?)
-  `).run('audit_01', busId, p1Id, 'Ramesh Sharma', 'SYSTEM_INITIALIZATION', 'Initialized clean database schema.');
+  `).run('audit_01', busId, p1Id, 'Ramesh Sharma', 'SYSTEM_INITIALIZATION', 'Configured store items: CHINNA GOLD, PADDHA GOLD, BIDDI, KURKUR, CHATA PATTA.');
 }
 
 export { db };

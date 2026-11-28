@@ -10,7 +10,8 @@ import {
   Edit3, 
   X,
   Sliders,
-  DollarSign
+  DollarSign,
+  Trash2
 } from 'lucide-react';
 import { Item, Category } from '../types';
 import { apiRequest } from '../services/api';
@@ -122,6 +123,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       onRefresh();
     } catch (err: any) {
       alert(err.message || 'Error saving item');
+    }
+  };
+
+  const handleDeleteItem = async (item: Item) => {
+    if (!confirm(`Are you sure you want to delete "${item.name}" from inventory?`)) return;
+    try {
+      await apiRequest(`/items/${item.id}`, { method: 'DELETE' });
+      onRefresh();
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete item');
     }
   };
 
@@ -309,6 +320,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                         title="Adjust Stock"
                       >
                         <Sliders className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteItem(item)}
+                        className="p-2 border border-rose-200 hover:bg-rose-50 text-rose-600 rounded-xl transition-colors cursor-pointer"
+                        title="Delete Item"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </>
                   )}
