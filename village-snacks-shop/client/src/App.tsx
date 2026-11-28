@@ -74,7 +74,10 @@ export function App() {
     if (!user) return;
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.hostname}:5000`;
+    const host = window.location.host; // includes port if localhost:5173 or domain on Render
+    const wsUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? `${protocol}//${window.location.hostname}:5000`
+      : `${protocol}//${host}`;
     let ws: WebSocket | null = null;
     let reconnectTimeout: any = null;
 
