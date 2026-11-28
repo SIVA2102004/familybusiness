@@ -188,7 +188,6 @@ export const PartnersView: React.FC = () => {
                 <th className="py-2.5 px-4 font-semibold">Invitation Code</th>
                 <th className="py-2.5 px-3 font-semibold text-center">Usage Limit</th>
                 <th className="py-2.5 px-3 font-semibold text-center">Used Count</th>
-                <th className="py-2.5 px-3 font-semibold text-center">Assigned Share %</th>
                 <th className="py-2.5 px-3 font-semibold">Created By</th>
                 <th className="py-2.5 px-3 font-semibold text-center">Status</th>
                 <th className="py-2.5 px-4 font-semibold text-right">Action</th>
@@ -197,7 +196,7 @@ export const PartnersView: React.FC = () => {
             <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
               {invites.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-6 text-center text-slate-400 font-sans">
+                  <td colSpan={6} className="py-6 text-center text-slate-400 font-sans">
                     No active codes. Click "Generate Partner Code" to create one.
                   </td>
                 </tr>
@@ -216,7 +215,6 @@ export const PartnersView: React.FC = () => {
                     </td>
                     <td className="py-2.5 px-3 text-center font-bold text-slate-700">{inv.max_uses} use(s)</td>
                     <td className="py-2.5 px-3 text-center text-slate-600">{inv.used_count}</td>
-                    <td className="py-2.5 px-3 text-center font-bold text-indigo-700 font-sans">{inv.default_profit_share}%</td>
                     <td className="py-2.5 px-3 text-slate-600 font-sans">{inv.created_by_name}</td>
                     <td className="py-2.5 px-3 text-center font-sans">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
@@ -270,7 +268,6 @@ export const PartnersView: React.FC = () => {
                 <th className="py-2.5 px-4 font-semibold">Partner Name</th>
                 <th className="py-2.5 px-3 font-semibold">Username / Email</th>
                 <th className="py-2.5 px-3 font-semibold">Contact</th>
-                <th className="py-2.5 px-3 font-semibold text-center">Profit Share %</th>
                 <th className="py-2.5 px-3 font-semibold text-center">Role</th>
                 <th className="py-2.5 px-4 font-semibold text-center">Status</th>
               </tr>
@@ -284,9 +281,6 @@ export const PartnersView: React.FC = () => {
                     <div className="text-[10px] text-slate-400">{p.email}</div>
                   </td>
                   <td className="py-3 px-3 text-slate-600">{p.phone || 'N/A'}</td>
-                  <td className="py-3 px-3 text-center font-bold text-indigo-700 bg-indigo-50/30">
-                    {p.profit_share}%
-                  </td>
                   <td className="py-3 px-3 text-center">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 uppercase">
                       Co-Partner
@@ -378,31 +372,18 @@ export const PartnersView: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Max Usages (Limit) *</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="10"
-                    required
-                    value={maxUses}
-                    onChange={(e) => setMaxUses(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold"
-                  />
-                  <span className="text-[10px] text-slate-400">Default: 1 single registration</span>
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Default Profit Share %</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={defaultShare}
-                    onChange={(e) => setDefaultShare(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold"
-                  />
-                </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Max Usages (Limit) *</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="10"
+                  required
+                  value={maxUses}
+                  onChange={(e) => setMaxUses(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold"
+                />
+                <span className="text-[10px] text-slate-400">Default: 1 single registration</span>
               </div>
 
               <div className="pt-2 flex justify-end gap-2">
@@ -480,28 +461,15 @@ export const PartnersView: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Mobile</label>
-                  <input
-                    type="tel"
-                    placeholder="+91..."
-                    value={pPhone}
-                    onChange={(e) => setPPhone(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Profit Share %</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={pShare}
-                    onChange={(e) => setPShare(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold"
-                  />
-                </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Mobile</label>
+                <input
+                  type="tel"
+                  placeholder="+91..."
+                  value={pPhone}
+                  onChange={(e) => setPPhone(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl"
+                />
               </div>
 
               <div className="pt-2 flex justify-end gap-2">

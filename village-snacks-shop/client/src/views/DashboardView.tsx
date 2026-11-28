@@ -65,12 +65,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ metrics, user, onN
               DAILY CLOSING
             </button>
           </div>
-        ) : (
-          <div className="bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/20 text-xs">
-            <div className="text-amber-200">Profit Share Entitlement:</div>
-            <div className="text-xl font-bold">{user.profitShare || 0}%</div>
-          </div>
-        )}
+        ) : null}
       </div>
 
       {/* 10 Dashboard Metric Cards */}
