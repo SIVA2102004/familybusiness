@@ -138,8 +138,26 @@ export function App() {
     setCurrentTab(user?.role === 'owner' ? 'issues' : 'issue_cart');
   };
 
-  const handleUpdateCartQty = (itemId: string, qty: number) => {
-    setIssueCart(prev => prev.map(ci => ci.item.id === itemId ? { ...ci, quantity: qty } : ci));
+  const handleUpdateCartQty = (itemOrId: string | Item, qty: number) => {
+    const id = typeof itemOrId === 'string' ? itemOrId : itemOrId.id;
+    setIssueCart(prev => {
+      const existing = prev.find(ci => ci.item.id === id);
+      if (existing) {
+        if (qty <= 0) {
+          return prev.filter(ci => ci.item.id !== id);
+        }
+        return prev.map(ci => ci.item.id === id ? { ...ci, quantity: qty } : ci);
+      }
+      if (typeof itemOrId !== 'string' && qty > 0) {
+        return [...prev, { item: itemOrId, quantity: qty }];
+      }
+      // If only id was passed and item is not in cart yet, look it up in items
+      const foundItem = items.find(it => it.id === id);
+      if (foundItem && qty > 0) {
+        return [...prev, { item: foundItem, quantity: qty }];
+      }
+      return prev;
+    });
   };
 
   const handleRemoveCartItem = (itemId: string) => {

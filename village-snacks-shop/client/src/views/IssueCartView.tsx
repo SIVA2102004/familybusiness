@@ -206,16 +206,22 @@ export const IssueCartView: React.FC<IssueCartViewProps> = ({
 
                   {/* Add to Issue Cart Button */}
                   <button
-                    onClick={() => onUpdateQuantity(item.id, (inCart?.quantity || 0) + 1)}
+                    onClick={() => {
+                      const currentQty = inCart ? inCart.quantity : 0;
+                      onUpdateQuantity(item.id, currentQty + 1);
+                      // Smooth scroll to cart summary so user clearly sees the item added
+                      const el = document.getElementById('cart-summary-section');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    }}
                     disabled={isOutOfStock}
-                    className={`w-full py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs ${
+                    className={`w-full py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs ${
                       inCart
                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                         : 'bg-amber-500 hover:bg-amber-600 disabled:bg-slate-200 disabled:cursor-not-allowed text-white'
                     }`}
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    {inCart ? `In Cart (${inCart.quantity} ${item.unit}) - Add More` : '+ Add to Issue Cart'}
+                    <Plus className="w-4 h-4" />
+                    {inCart ? `In Cart (${inCart.quantity} ${item.unit}) - Click to Add More` : '+ Add to Issue Cart'}
                   </button>
                 </div>
               </div>
@@ -225,7 +231,7 @@ export const IssueCartView: React.FC<IssueCartViewProps> = ({
       </div>
 
       {/* Cart Summary & Handover Voucher Creation */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div id="cart-summary-section" className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden scroll-mt-6">
         <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShoppingCart className="w-5 h-5 text-amber-500" />
