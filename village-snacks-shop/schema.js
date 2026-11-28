@@ -69,6 +69,7 @@ export function initDatabase() {
     initial_stock INTEGER NOT NULL DEFAULT 0,
     current_stock INTEGER NOT NULL DEFAULT 0,
     unit TEXT DEFAULT 'packet', -- 'packet', 'kg', 'piece', 'box'
+    pieces_per_packet INTEGER DEFAULT 1, -- how many items/pieces contained in 1 packet/box
     stock_threshold INTEGER DEFAULT 10,
     supplier_name TEXT,
     classification TEXT NOT NULL DEFAULT 'weekly', -- 'important_daily', 'weekly', 'other'
@@ -358,6 +359,14 @@ export function initDatabase() {
   `;
 
   db.exec(schema);
+
+  // Safe table migrations for existing installations
+  try {
+    db.prepare("ALTER TABLE items ADD COLUMN pieces_per_packet INTEGER DEFAULT 1").run();
+  } catch (e) {
+    // Column already exists, safe to ignore
+  }
+
   seedInitialData();
 }
 

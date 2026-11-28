@@ -34,6 +34,7 @@ export interface Item {
   initial_stock: number;
   current_stock: number;
   unit: string;
+  pieces_per_packet?: number;
   stock_threshold: number;
   supplier_name?: string;
   classification: ItemClassification;

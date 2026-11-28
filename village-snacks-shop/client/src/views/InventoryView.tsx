@@ -51,6 +51,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [formSPrice, setFormSPrice] = useState('');
   const [formStock, setFormStock] = useState('0');
   const [formUnit, setFormUnit] = useState('packet');
+  const [formPiecesPerPack, setFormPiecesPerPack] = useState('1');
   const [formThreshold, setFormThreshold] = useState('10');
   const [formSupplier, setFormSupplier] = useState('');
   const [formClassification, setFormClassification] = useState<'important_daily' | 'weekly' | 'other'>('weekly');
@@ -66,6 +67,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormSPrice('0');
     setFormStock('20');
     setFormUnit('packet');
+    setFormPiecesPerPack('1');
     setFormThreshold('10');
     setFormSupplier('');
     setFormClassification('weekly');
@@ -83,6 +85,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     setFormSPrice(item.selling_price.toString());
     setFormStock(item.current_stock.toString());
     setFormUnit(item.unit || 'packet');
+    setFormPiecesPerPack((item.pieces_per_packet || 1).toString());
     setFormThreshold(item.stock_threshold.toString());
     setFormSupplier(item.supplier_name || '');
     setFormClassification(item.classification);
@@ -101,7 +104,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         purchase_price: parseFloat(formPPrice) || 0,
         selling_price: parseFloat(formSPrice) || 0,
         initial_stock: parseInt(formStock) || 0,
+        current_stock: parseInt(formStock) || 0,
         unit: formUnit,
+        pieces_per_packet: parseInt(formPiecesPerPack) || 1,
         stock_threshold: parseInt(formThreshold) || 10,
         supplier_name: formSupplier,
         classification: formClassification
@@ -289,6 +294,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     <div className={`font-bold ${isOutOfStock ? 'text-rose-600' : 'text-slate-800'}`}>
                       {item.current_stock} <span className="text-[10px] font-normal text-slate-400">{item.unit}</span>
                     </div>
+                    {item.pieces_per_packet && item.pieces_per_packet > 1 ? (
+                      <div className="text-[10px] text-indigo-600 font-semibold mt-0.5">
+                        ({item.pieces_per_packet} pcs/pack = {item.current_stock * item.pieces_per_packet} pcs)
+                      </div>
+                    ) : null}
                   </div>
                 </div>
 
@@ -416,17 +426,34 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   />
                 </div>
 
-                {!editingItem && (
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Initial Stock</label>
-                    <input
-                      type="number"
-                      value={formStock}
-                      onChange={(e) => setFormStock(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {editingItem ? 'Current Stock Quantity *' : 'Initial Stock Quantity *'}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={formStock}
+                    onChange={(e) => setFormStock(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-slate-900 bg-amber-50/20"
+                  />
+                  <span className="text-[10px] text-slate-400">Total available stock packets/units</span>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Items Contained in 1 Packet/Box *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={formPiecesPerPack}
+                    onChange={(e) => setFormPiecesPerPack(e.target.value)}
+                    placeholder="e.g. 10, 20 pieces"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-indigo-700 bg-indigo-50/20"
+                  />
+                  <span className="text-[10px] text-slate-400">Number of pieces inside 1 packet</span>
+                </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Unit of Measurement</label>
@@ -434,7 +461,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                     type="text"
                     value={formUnit}
                     onChange={(e) => setFormUnit(e.target.value)}
-                    placeholder="packet, box, kg, piece"
+                    placeholder="packet, box, bundle, kg"
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl"
                   />
                 </div>

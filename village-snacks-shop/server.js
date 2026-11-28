@@ -395,8 +395,8 @@ app.get('/api/items', authenticateToken, (req, res) => {
 app.post('/api/items', authenticateToken, requireOwner, (req, res) => {
   const {
     name, category_id, photo_url, barcode, description,
-    purchase_price, selling_price, initial_stock, unit,
-    stock_threshold, supplier_name, classification
+    purchase_price, selling_price, initial_stock, current_stock, unit,
+    pieces_per_packet, stock_threshold, supplier_name, classification
   } = req.body;
 
   if (!name || selling_price === undefined) {
@@ -404,19 +404,20 @@ app.post('/api/items', authenticateToken, requireOwner, (req, res) => {
   }
 
   const id = 'item_' + uuidv4();
-  const initStock = parseInt(initial_stock) || 0;
+  const initStock = parseInt(current_stock !== undefined ? current_stock : initial_stock) || 0;
+  const pieces = parseInt(pieces_per_packet) || 1;
 
   const tx = db.transaction(() => {
     db.prepare(`
       INSERT INTO items (
         id, business_id, category_id, name, photo_url, barcode, description,
         purchase_price, selling_price, initial_stock, current_stock, unit,
-        stock_threshold, supplier_name, classification, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')
+        pieces_per_packet, stock_threshold, supplier_name, classification, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')
     `).run(
       id, req.user.businessId, category_id || null, name, photo_url || '', barcode || null, description || '',
       parseFloat(purchase_price) || 0, parseFloat(selling_price) || 0, initStock, initStock,
-      unit || 'packet', parseInt(stock_threshold) || 10, supplier_name || '', classification || 'weekly'
+      unit || 'packet', pieces, parseInt(stock_threshold) || 10, supplier_name || '', classification || 'weekly'
     );
 
     if (initStock > 0) {
@@ -429,7 +430,7 @@ app.post('/api/items', authenticateToken, requireOwner, (req, res) => {
 
   tx();
 
-  logAudit(req.user.businessId, req.user.id, req.user.name, 'CREATE_ITEM', `Added item: ${name} with stock ${initStock}`);
+  logAudit(req.user.businessId, req.user.id, req.user.name, 'CREATE_ITEM', `Added item: ${name} with stock ${initStock} (${pieces} per pack)`);
   broadcastEvent('INVENTORY_CHANGED', { itemId: id, name });
   res.status(201).json({ id, name });
 });
@@ -438,29 +439,42 @@ app.put('/api/items/:id', authenticateToken, requireOwner, (req, res) => {
   const { id } = req.params;
   const {
     name, category_id, photo_url, barcode, description,
-    purchase_price, selling_price, unit, stock_threshold,
-    supplier_name, classification, status
+    purchase_price, selling_price, current_stock, unit, pieces_per_packet,
+    stock_threshold, supplier_name, classification, status
   } = req.body;
 
   const prevItem = db.prepare('SELECT * FROM items WHERE id = ? AND business_id = ?').get(id, req.user.businessId);
   if (!prevItem) return res.status(404).json({ error: 'Item not found' });
 
+  const updatedStock = current_stock !== undefined ? parseInt(current_stock) : prevItem.current_stock;
+  const pieces = parseInt(pieces_per_packet) || (prevItem.pieces_per_packet || 1);
+
   db.prepare(`
     UPDATE items SET
       name = ?, category_id = ?, photo_url = ?, barcode = ?, description = ?,
-      purchase_price = ?, selling_price = ?, unit = ?, stock_threshold = ?,
-      supplier_name = ?, classification = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+      purchase_price = ?, selling_price = ?, current_stock = ?, unit = ?,
+      pieces_per_packet = ?, stock_threshold = ?, supplier_name = ?,
+      classification = ?, status = ?, updated_at = CURRENT_TIMESTAMP
     WHERE id = ? AND business_id = ?
   `).run(
     name, category_id || null, photo_url, barcode, description,
-    parseFloat(purchase_price) || 0, parseFloat(selling_price) || 0, unit,
-    parseInt(stock_threshold) || 10, supplier_name, classification, status || 'active',
+    parseFloat(purchase_price) || 0, parseFloat(selling_price) || 0, updatedStock, unit,
+    pieces, parseInt(stock_threshold) || 10, supplier_name, classification, status || 'active',
     id, req.user.businessId
   );
 
+  // If stock was modified during edit, record movement log
+  if (current_stock !== undefined && parseInt(current_stock) !== prevItem.current_stock) {
+    const diff = parseInt(current_stock) - prevItem.current_stock;
+    db.prepare(`
+      INSERT INTO stock_movements (id, business_id, item_id, user_id, quantity, movement_type, remarks)
+      VALUES (?, ?, ?, ?, ?, 'adjustment', 'Manual stock edit from product modal')
+    `).run('mov_' + uuidv4(), req.user.businessId, id, req.user.id, diff);
+  }
+
   logAudit(
     req.user.businessId, req.user.id, req.user.name, 'UPDATE_ITEM',
-    `Updated item: ${name}. Old Selling Price: ${prevItem.selling_price}, New Selling Price: ${selling_price}`
+    `Updated item: ${name}. Stock: ${prevItem.current_stock} -> ${updatedStock}, Pieces/pack: ${pieces}`
   );
 
   broadcastEvent('INVENTORY_CHANGED', { itemId: id });
