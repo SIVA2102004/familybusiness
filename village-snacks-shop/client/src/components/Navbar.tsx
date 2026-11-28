@@ -8,7 +8,9 @@ import {
   ShieldCheck, 
   Wifi, 
   WifiOff,
-  CheckCheck
+  CheckCheck,
+  Menu,
+  X
 } from 'lucide-react';
 import { User as UserType, NotificationItem } from '../types';
 import { apiRequest } from '../services/api';
@@ -18,9 +20,18 @@ interface NavbarProps {
   onLogout: () => void;
   onRefresh: () => void;
   isWsConnected: boolean;
+  onToggleMobileMenu?: () => void;
+  isMobileMenuOpen?: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onRefresh, isWsConnected }) => {
+export const Navbar: React.FC<NavbarProps> = ({ 
+  user, 
+  onLogout, 
+  onRefresh, 
+  isWsConnected,
+  onToggleMobileMenu,
+  isMobileMenuOpen
+}) => {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [showNotifMenu, setShowNotifMenu] = useState(false);
 
@@ -51,25 +62,34 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onRefresh, isWsC
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 lg:px-8 py-3 flex items-center justify-between shadow-xs">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 md:px-6 py-2.5 flex items-center justify-between shadow-xs">
       {/* Brand & Store Name */}
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-400 text-white flex items-center justify-center shadow-md">
+      <div className="flex items-center gap-2 sm:gap-3">
+        {onToggleMobileMenu && (
+          <button
+            onClick={onToggleMobileMenu}
+            className="md:hidden p-2 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+            aria-label="Toggle Navigation Menu"
+          >
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        )}
+        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-400 text-white flex items-center justify-center shadow-md shrink-0">
           <Store className="w-5 h-5" />
         </div>
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-black text-slate-900 text-base md:text-lg leading-tight tracking-wide">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <h1 className="font-black text-slate-900 text-sm sm:text-base md:text-lg leading-tight tracking-wide">
               {user.businessName && user.businessName !== 'Village Snacks & Sweets' ? user.businessName : 'JRK'}
             </h1>
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+            <span className={`inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider ${
               user.role === 'owner' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
             }`}>
               <ShieldCheck className="w-3 h-3" />
-              {user.role === 'owner' ? 'Partner / Owner' : 'Shop Attendant'}
+              {user.role === 'owner' ? 'Owner' : 'Attendant'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 hidden sm:block">JRK Remote Monitoring & Accountability Hub</p>
+          <p className="text-[11px] text-slate-400 hidden sm:block">JRK Remote Monitoring & Accountability Hub</p>
         </div>
       </div>
 

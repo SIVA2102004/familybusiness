@@ -25,6 +25,7 @@ export function App() {
   const [currentTab, setCurrentTab] = useState<string>('dashboard');
   const [isWsConnected, setIsWsConnected] = useState<boolean>(false);
   const [receiptModalData, setReceiptModalData] = useState<any>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
   // Global Shop Data
   const [metrics, setMetrics] = useState<any>(null);
@@ -188,19 +189,23 @@ export function App() {
         onLogout={handleLogout}
         onRefresh={loadCoreData}
         isWsConnected={isWsConnected}
+        onToggleMobileMenu={() => setIsMobileMenuOpen(prev => !prev)}
+        isMobileMenuOpen={isMobileMenuOpen}
       />
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden relative">
         {/* Sidebar */}
         <Sidebar
           currentTab={currentTab}
           setCurrentTab={setCurrentTab}
           role={user.role}
           reconciliationMode={user.reconciliationMode}
+          isOpenMobile={isMobileMenuOpen}
+          onCloseMobile={() => setIsMobileMenuOpen(false)}
         />
 
         {/* Main Content Workspace */}
-        <main className="flex-1 p-4 lg:p-8 overflow-y-auto">
+        <main className="flex-1 p-3 sm:p-5 lg:p-8 overflow-y-auto pb-20 md:pb-8 w-full max-w-full">
           {currentTab === 'dashboard' && (
             <DashboardView
               metrics={metrics}
@@ -301,6 +306,57 @@ export function App() {
           )}
         </main>
       </div>
+
+      {/* Mobile Bottom Quick-Navigation Bar */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 px-2 py-1.5 flex items-center justify-around shadow-lg">
+        <button
+          onClick={() => setCurrentTab('dashboard')}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold cursor-pointer transition-colors ${
+            currentTab === 'dashboard' ? 'text-amber-600 bg-amber-50' : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <span className="text-base leading-none">📊</span>
+          <span>Dashboard</span>
+        </button>
+
+        <button
+          onClick={() => setCurrentTab('inventory')}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold cursor-pointer transition-colors ${
+            currentTab === 'inventory' ? 'text-amber-600 bg-amber-50' : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <span className="text-base leading-none">📦</span>
+          <span>Inventory</span>
+        </button>
+
+        <button
+          onClick={() => setCurrentTab(isOwner ? 'issues' : 'issue_cart')}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold cursor-pointer transition-colors ${
+            (currentTab === 'issues' || currentTab === 'issue_cart') ? 'text-amber-600 bg-amber-50' : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <span className="text-base leading-none">🚚</span>
+          <span>Issue</span>
+        </button>
+
+        <button
+          onClick={() => setCurrentTab('daily_closing')}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold cursor-pointer transition-colors ${
+            currentTab === 'daily_closing' ? 'text-amber-600 bg-amber-50' : 'text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <span className="text-base leading-none">📅</span>
+          <span>Closing</span>
+        </button>
+
+        <button
+          onClick={() => setIsMobileMenuOpen(true)}
+          className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+        >
+          <span className="text-base leading-none">☰</span>
+          <span>More</span>
+        </button>
+      </nav>
 
       {/* Printable Receipt Modal */}
       {receiptModalData && (
