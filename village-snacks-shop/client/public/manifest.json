@@ -1,7 +1,7 @@
 {
-  "name": "Village Snacks Shop Management",
-  "short_name": "SnacksShop",
-  "description": "Remote village snacks shop monitoring, inventory, sales, and closing management",
+  "name": "JRK",
+  "short_name": "JRK",
+  "description": "JRK Remote monitoring, inventory, sales, and closing management",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

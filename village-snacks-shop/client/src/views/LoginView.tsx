@@ -92,11 +92,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
       <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
         {/* Brand Banner */}
         <div className="bg-gradient-to-tr from-amber-600 via-amber-500 to-amber-600 p-7 text-center text-white">
-          <div className="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl mx-auto flex items-center justify-center font-bold text-3xl shadow-inner mb-2.5">
-            <Store className="w-8 h-8 text-white" />
+          <div className="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl mx-auto flex items-center justify-center font-black text-2xl shadow-inner mb-2.5">
+            JRK
           </div>
-          <h1 className="text-xl font-bold tracking-tight">Village Snacks Shop</h1>
-          <p className="text-amber-100 text-xs mt-0.5">Multi-Partner Remote Accountability & Control System</p>
+          <h1 className="text-2xl font-black tracking-wider">JRK</h1>
+          <p className="text-amber-100 text-xs mt-0.5">Remote Business Accountability & Monitoring System</p>
         </div>
 
         {/* Auth Mode Toggle Tabs */}

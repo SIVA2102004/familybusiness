@@ -59,8 +59,8 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onRefresh, isWsC
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-bold text-slate-900 text-sm md:text-base leading-tight">
-              {user.businessName || 'Shree Krishna Snacks'}
+            <h1 className="font-black text-slate-900 text-base md:text-lg leading-tight tracking-wide">
+              {user.businessName && user.businessName !== 'Village Snacks & Sweets' ? user.businessName : 'JRK'}
             </h1>
             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
               user.role === 'owner' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -69,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, onLogout, onRefresh, isWsC
               {user.role === 'owner' ? 'Partner / Owner' : 'Shop Attendant'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 hidden sm:block">Village Shop Remote Monitoring & Accountability Hub</p>
+          <p className="text-xs text-slate-500 hidden sm:block">JRK Remote Monitoring & Accountability Hub</p>
         </div>
       </div>
 
